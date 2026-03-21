@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>LAAS LMS Portal</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+<header class="navbar">
+
+<div class="logo">
+<img src="{{ url_for('static', filename='images/laas_logo.png') }}" width="220">
+</div>
+
+<nav>
+<a href="/">Home</a>
+<a href="/register">Register</a>
+<a href="/login">Login</a>
+</nav>
+
+</header>
+
+
+<section class="hero">
+
+<h1>Welcome to LAAS LMS Portal</h1>
+
+<p>Where Learning Meets Opportunity</p>
+
+<a href="/register" class="btn">Start Learning</a>
+
+</section>
+
+
+<section class="courses">
+
+<h2>Popular Courses</h2>
+
+<div class="course-container">
+
+<div class="course-card">
+
+<h3>Python Programming</h3>
+
+<p>Learn Python from beginner to advanced level.</p>
+
+</div>
+
+<div class="course-card">
+
+<h3>SQL Database</h3>
+
+<p>Master SQL queries and database concepts.</p>
+
+</div>
+
+<div class="course-card">
+
+<h3>Azure DevOps</h3>
+
+<p>Learn CI/CD pipelines and DevOps practices.</p>
+
+</div>
+
+</div>
+
+</section>
+
+
+<footer>
+
+<p>© 2026 LAAS Technologies | LMS Portal</p>
+
+</footer>
+
+</body>
+</html>

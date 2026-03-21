@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Verify OTP</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body class="auth-body">
+
+<div class="auth-container">
+
+<img src="{{ url_for('static', filename='images/laas_logo.png') }}" class="logo">
+
+<div class="auth-card">
+
+<h2>Enter OTP</h2>
+
+<p>OTP expires in <span id="timer">60</span> seconds</p>
+
+<form method="POST">
+
+<input type="text" name="otp" placeholder="Enter OTP" required>
+
+<button type="submit">Verify OTP</button>
+
+</form>
+
+</div>
+
+</div>
+
+<script>
+
+let timeLeft = 60;
+let timer = document.getElementById("timer");
+
+let countdown = setInterval(function(){
+
+timeLeft--;
+timer.innerText = timeLeft;
+
+if(timeLeft <= 0){
+clearInterval(countdown);
+alert("OTP expired. Please request new OTP.");
+window.location.href="/forgot_password";
+}
+
+},1000);
+
+</script>
+
+</body>
+</html>

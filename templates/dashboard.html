@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>LMS Dashboard</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+<header class="navbar">
+
+<div class="logo">
+<img src="{{ url_for('static', filename='images/laas_logo.png') }}" width="200">
+</div>
+
+<nav>
+
+<a href="/dashboard">Dashboard</a>
+<a href="#">My Courses</a>
+<a href="#">Profile</a>
+<a href="/logout">Logout</a>
+
+</nav>
+
+</header>
+
+
+<section class="dashboard">
+
+<h1>Welcome {{name}}</h1>
+
+<h2>Available Courses</h2>
+
+<div class="course-container">
+
+{% for course in courses %}
+
+<div class="course-card">
+
+<img src="{{ course[3] }}" width="80">
+
+<h3>{{ course[1] }}</h3>
+
+<p>{{ course[2] }}</p>
+
+<a href="/course/{{ course[0] }}">
+<button>Start Course</button>
+</a>
+
+</div>
+
+{% endfor %}
+
+</div>
+</section>
+
+</body>
+</html>
