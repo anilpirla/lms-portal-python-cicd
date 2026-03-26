@@ -208,7 +208,7 @@ def verify_otp():
 
         user_otp = request.form["otp"]
 
-        if time.time() - session["otp_time"] > 180:
+        if time.time() - session["otp_time"] > 300:
             return "OTP expired"
 
         if user_otp == session.get("otp"):
