@@ -1,0 +1,141 @@
+# ============================================================
+# Azure DevOps CI/CD Pipeline
+# App: Python Flask (LMS Portal) → Azure Web App (Linux)
+# Fixed: port binding, env vars, startup command, zip exclude
+# ============================================================
+
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  azureSubscription: 'lms-portal-connection'
+  webAppName: 'lms-portal-python'
+  pythonVersion: '3.11'
+
+stages:
+
+# ================= BUILD STAGE =================
+- stage: Build
+  displayName: 'Build Stage'
+
+  jobs:
+  - job: BuildJob
+    displayName: 'Build Python Flask Application'
+
+    steps:
+
+    # Step 1: Use Python
+    - task: UsePythonVersion@0
+      displayName: 'Use Python $(pythonVersion)'
+      inputs:
+        versionSpec: '$(pythonVersion)'
+        addToPath: true
+
+    # Step 2: Install Dependencies
+    - script: |
+        python -m pip install --upgrade pip
+        pip install wheel
+        pip install -r requirements.txt
+      displayName: 'Install Dependencies'
+      workingDirectory: '$(System.DefaultWorkingDirectory)'
+
+    # Step 3: Create startup.sh for Azure Web App
+    - script: |
+        echo "gunicorn --bind=0.0.0.0:8000 --workers=4 --timeout=600 app:app" > startup.sh
+        chmod +x startup.sh
+        echo "startup.sh created:"
+        cat startup.sh
+      displayName: 'Create startup.sh'
+      workingDirectory: '$(System.DefaultWorkingDirectory)'
+
+    # Step 4: Archive Application Files (exclude unnecessary files)
+    - task: ArchiveFiles@2
+      displayName: 'Archive Application Files'
+      inputs:
+        rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
+        includeRootFolder: false
+        archiveType: 'zip'
+        archiveFile: '$(Build.ArtifactStagingDirectory)/python-app.zip'
+        replaceExistingArchive: true
+        exclude: |
+          **/__pycache__/**
+          **/*.pyc
+          **/*.pyo
+          **/.git/**
+          **/.env
+          **/.env.*
+          **/venv/**
+          **/.venv/**
+          **/node_modules/**
+          **/*.md
+
+    # Step 5: Verify zip was created
+    - script: |
+        echo "Artifact directory contents:"
+        ls -lh $(Build.ArtifactStagingDirectory)/
+      displayName: 'Verify Artifact'
+
+    # Step 6: Publish Artifact
+    - task: PublishPipelineArtifact@1
+      displayName: 'Publish Build Artifact'
+      inputs:
+        targetPath: '$(Build.ArtifactStagingDirectory)'
+        artifact: 'drop'
+        publishLocation: 'pipeline'
+
+
+# ================= DEPLOY STAGE =================
+- stage: Deploy
+  displayName: 'Deploy Stage'
+  dependsOn: Build
+  condition: succeeded()
+
+  jobs:
+  - job: DeployJob
+    displayName: 'Deploy Flask Application to Azure Web App'
+
+    steps:
+
+    # Step 1: Download Artifact
+    - download: current
+      artifact: drop
+      displayName: 'Download Build Artifact'
+
+    # Step 2: Set Environment Variables on Azure Web App
+    - task: AzureAppServiceSettings@1
+      displayName: 'Configure App Settings'
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        appName: '$(webAppName)'
+        appSettings: |
+          [
+            {"name": "FLASK_ENV",        "value": "production"},
+            {"name": "FLASK_DEBUG",      "value": "0"},
+            {"name": "SECRET_KEY",       "value": "$(SECRET_KEY)"},
+            {"name": "DB_HOST",          "value": "$(DB_HOST)"},
+            {"name": "DB_PORT",          "value": "$(DB_PORT)"},
+            {"name": "DB_NAME",          "value": "$(DB_NAME)"},
+            {"name": "DB_USER",          "value": "$(DB_USER)"},
+            {"name": "DB_PASSWORD",      "value": "$(DB_PASSWORD)"},
+            {"name": "SMTP_HOST",        "value": "$(SMTP_HOST)"},
+            {"name": "SMTP_PORT",        "value": "$(SMTP_PORT)"},
+            {"name": "SMTP_USER",        "value": "$(SMTP_USER)"},
+            {"name": "SMTP_PASSWORD",    "value": "$(SMTP_PASSWORD)"},
+            {"name": "WEBSITE_RUN_FROM_PACKAGE",        "value": "0"},
+            {"name": "SCM_DO_BUILD_DURING_DEPLOYMENT",  "value": "true"},
+            {"name": "ENABLE_ORYX_BUILD",               "value": "true"}
+          ]
+
+    # Step 3: Deploy to Azure Web App
+    - task: AzureWebApp@1
+      displayName: 'Deploy to Azure Web App'
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        appType: 'webAppLinux'
+        appName: '$(webAppName)'
+        package: '$(Pipeline.Workspace)/drop/python-app.zip'
+        runtimeStack: 'PYTHON|3.11'
+        startUpCommand: 'gunicorn --bind=0.0.0.0:8000 --workers=4 --timeout=600 app:app'
